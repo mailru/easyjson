@@ -20,7 +20,9 @@ func (v *RawMessage) MarshalEasyJSON(w *jwriter.Writer) {
 
 // UnmarshalEasyJSON does JSON unmarshaling using easyjson interface.
 func (v *RawMessage) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	*v = RawMessage(l.Raw())
+	// Raw returns a slice of the input buffer, which the caller may
+	// reuse or modify after unmarshaling, so retain a copy.
+	*v = append(RawMessage(nil), l.Raw()...)
 }
 
 // UnmarshalJSON implements encoding/json.Unmarshaler interface.
