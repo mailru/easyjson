@@ -15,7 +15,9 @@ func (s *UnknownFieldsProxy) UnmarshalUnknown(in *jlexer.Lexer, key string) {
 	if s.unknownFields == nil {
 		s.unknownFields = make(map[string][]byte, 1)
 	}
-	s.unknownFields[key] = in.Raw()
+	// Raw returns a slice of the input buffer, which the caller may
+	// reuse or modify after unmarshaling, so retain a copy.
+	s.unknownFields[key] = append([]byte(nil), in.Raw()...)
 }
 
 func (s UnknownFieldsProxy) MarshalUnknowns(out *jwriter.Writer, first bool) {
