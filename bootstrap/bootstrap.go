@@ -7,13 +7,14 @@ package bootstrap
 
 import (
 	"fmt"
-	"go/format"
 	"io/ioutil"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
+
+	"golang.org/x/tools/imports"
 )
 
 const genPackage = "github.com/mailru/easyjson/gen"
@@ -215,7 +216,12 @@ func (g *Generator) Run() error {
 	if err != nil {
 		return err
 	}
-	out, err := format.Source(in)
+	out, err := imports.Process(g.OutName, in, &imports.Options{
+		FormatOnly: true,
+		Comments:   true,
+		TabIndent:  true,
+		TabWidth:   8,
+	})
 	if err != nil {
 		return err
 	}
