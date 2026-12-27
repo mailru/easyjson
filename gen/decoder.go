@@ -521,7 +521,13 @@ func (g *Generator) genStructDecoder(t reflect.Type) error {
 		if !f.Anonymous || f.Type.Kind() != reflect.Ptr {
 			continue
 		}
-		fmt.Fprintln(g.out, "  out."+f.Name+" = new("+g.getType(f.Type.Elem())+")")
+		tags := parseFieldTags(f)
+		if tags.omit || tags.name != "" {
+			continue
+		}
+		fmt.Fprintln(g.out, "  if out."+f.Name+" == nil {")
+		fmt.Fprintln(g.out, "    out."+f.Name+" = new("+g.getType(f.Type.Elem())+")")
+		fmt.Fprintln(g.out, "  }")
 	}
 
 	fs, err := getStructFields(t)
