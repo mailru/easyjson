@@ -1,11 +1,11 @@
 package tests
 
 import (
+	"encoding/json"
 	"math"
 	"reflect"
 	"testing"
-
-	"encoding/json"
+	"time"
 
 	"github.com/mailru/easyjson/opt"
 )
@@ -30,6 +30,9 @@ type OptsVanilla struct {
 
 	Bool   opt.Bool
 	String opt.String
+
+	TimeNull opt.Time
+	Time     opt.Time
 }
 
 var optsVanillaValue = OptsVanilla{
@@ -51,6 +54,8 @@ var optsVanillaValue = OptsVanilla{
 
 	Bool:   opt.OBool(true),
 	String: opt.OString("foo"),
+
+	Time: opt.OTime(time.Date(2016, 1, 2, 14, 15, 10, 0, time.UTC)),
 }
 
 func TestOptsVanilla(t *testing.T) {

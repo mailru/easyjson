@@ -6,9 +6,11 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/mailru/easyjson"
 	"github.com/mailru/easyjson/jwriter"
+	"github.com/mailru/easyjson/opt"
 )
 
 type testType interface {
@@ -350,5 +352,45 @@ func TestUnmarshalNull(t *testing.T) {
 
 	if p.Ptr != nil {
 		t.Errorf("Wanted nil, got %q", *p.Ptr)
+	}
+}
+
+func TestOptTimeOmitZeroAndNull(t *testing.T) {
+	v := Opts{
+		TimeOmitempty: opt.OTime(time.Time{}),
+		TimeOmitzero:  opt.OTime(time.Time{}),
+	}
+
+	data, err := v.MarshalJSON()
+	if err != nil {
+		t.Fatalf("MarshalJSON() error: %v", err)
+	}
+
+	want := `{"StrNull":null,"StrEmpty":null,"Str":null,"IntNull":null,"IntZero":null,"Int":null,"TimeNull":null,"TimeZero":null,"Time":null,"TimeOmitempty":"0001-01-01T00:00:00Z"}`
+	if string(data) != want {
+		t.Errorf("MarshalJSON() = %s; want %s", string(data), want)
+	}
+
+	var decoded Opts
+	if err := decoded.UnmarshalJSON([]byte(`{"TimeNull":null,"Time":"2016-01-02T14:15:10Z","TimeOmitzero":"2020-05-06T07:08:09Z"}`)); err != nil {
+		t.Fatalf("UnmarshalJSON() error: %v", err)
+	}
+	if decoded.TimeNull.IsDefined() {
+		t.Errorf("TimeNull should be undefined")
+	}
+	wantTime := time.Date(2016, 1, 2, 14, 15, 10, 0, time.UTC)
+	if !decoded.Time.IsDefined() || !decoded.Time.V.Equal(wantTime) {
+		t.Errorf("Time = %+v; want %v", decoded.Time, wantTime)
+	}
+	wantOmitZero := time.Date(2020, 5, 6, 7, 8, 9, 0, time.UTC)
+	if !decoded.TimeOmitzero.IsDefined() || !decoded.TimeOmitzero.V.Equal(wantOmitZero) {
+		t.Errorf("TimeOmitzero = %+v; want %v", decoded.TimeOmitzero, wantOmitZero)
+	}
+
+	var bad Opts
+	if err := bad.UnmarshalJSON([]byte(`{"Time":"invalid-time"}`)); err == nil {
+		t.Errorf("expected error for invalid opt.Time, got nil")
+	} else if bad.Time.IsDefined() {
+		t.Errorf("invalid opt.Time should leave Defined == false")
 	}
 }
