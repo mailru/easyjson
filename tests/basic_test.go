@@ -352,3 +352,47 @@ func TestUnmarshalNull(t *testing.T) {
 		t.Errorf("Wanted nil, got %q", *p.Ptr)
 	}
 }
+
+func TestUnmarshalEmbeddedPtrPreservesPreallocated(t *testing.T) {
+	inner := &EmbeddedPtrInnerType{
+		Field1: 1,
+		Field2: "keep",
+	}
+	v := EmbeddedPtrType{
+		EmbeddedPtrInnerType: inner,
+	}
+
+	if err := v.UnmarshalJSON([]byte(`{"Field1":10,"Field4":4}`)); err != nil {
+		t.Fatalf("UnmarshalJSON() error: %v", err)
+	}
+
+	if v.EmbeddedPtrInnerType != inner {
+		t.Errorf("embedded pointer was reallocated: got %p, want %p", v.EmbeddedPtrInnerType, inner)
+	}
+	if v.Field1 != 10 {
+		t.Errorf("Field1 = %d; want 10", v.Field1)
+	}
+	if v.Field2 != "keep" {
+		t.Errorf("Field2 = %q; want %q", v.Field2, "keep")
+	}
+	if v.Field4 != 4 {
+		t.Errorf("Field4 = %d; want 4", v.Field4)
+	}
+	if v.EmbeddedInnerType2 != nil {
+		t.Errorf("named embedded pointer should remain nil when absent, got %+v", v.EmbeddedInnerType2)
+	}
+
+	var nilTarget EmbeddedPtrType
+	if err := nilTarget.UnmarshalJSON([]byte(`{"Field1":20,"Field4":5}`)); err != nil {
+		t.Fatalf("UnmarshalJSON() into nil embedded ptr error: %v", err)
+	}
+	if nilTarget.EmbeddedPtrInnerType == nil {
+		t.Fatalf("expected embedded pointer to be allocated when nil")
+	}
+	if nilTarget.Field1 != 20 || nilTarget.Field2 != "" || nilTarget.Field4 != 5 {
+		t.Errorf("unexpected decoded struct: %+v (inner=%+v)", nilTarget, nilTarget.EmbeddedPtrInnerType)
+	}
+	if nilTarget.EmbeddedInnerType2 != nil {
+		t.Errorf("named embedded pointer should remain nil when absent, got %+v", nilTarget.EmbeddedInnerType2)
+	}
+}

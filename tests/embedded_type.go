@@ -18,6 +18,18 @@ type EmbeddedInnerType2 struct {
 	Field3 int
 }
 
+type EmbeddedPtrInnerType struct {
+	Field1 int
+	Field2 string
+}
+
+//easyjson:json
+type EmbeddedPtrType struct {
+	*EmbeddedPtrInnerType
+	*EmbeddedInnerType2 `json:"named"`
+	Field4              int
+}
+
 var embeddedTypeValue EmbeddedType
 
 func init() {
