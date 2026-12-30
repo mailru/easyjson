@@ -117,3 +117,59 @@ func TestTimeUnmarshalErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestTimeCustomFormat(t *testing.T) {
+	defer func(format string) { TimeFormat = format }(TimeFormat)
+
+	tests := []struct {
+		name   string
+		format string
+		val    time.Time
+		want   string
+	}{
+		{"date_time", "2006-01-02 15:04:05", time.Date(2020, 6, 15, 12, 30, 45, 0, time.UTC), `"2020-06-15 12:30:45"`},
+		{"date", "2006-01-02", time.Date(2020, 6, 15, 0, 0, 0, 0, time.UTC), `"2020-06-15"`},
+		{"escaped", `2006"01"02`, time.Date(2020, 6, 15, 0, 0, 0, 0, time.UTC), `"2020\"06\"15"`},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			TimeFormat = tc.format
+
+			data, err := OTime(tc.val).MarshalJSON()
+			if err != nil {
+				t.Fatalf("MarshalJSON() error: %v", err)
+			}
+			if string(data) != tc.want {
+				t.Fatalf("MarshalJSON() = %s; want %s", data, tc.want)
+			}
+
+			var got Time
+			if err := got.UnmarshalJSON(data); err != nil {
+				t.Fatalf("UnmarshalJSON() error: %v", err)
+			}
+			if !got.Defined || !got.V.Equal(tc.val) {
+				t.Fatalf("UnmarshalJSON() = %+v; want %v", got, tc.val)
+			}
+
+			// null doesn't depend on the format.
+			if err := got.UnmarshalJSON([]byte("null")); err != nil || got.Defined {
+				t.Fatalf("UnmarshalJSON(null) = %+v, %v; want undefined", got, err)
+			}
+			if data, err := got.MarshalJSON(); err != nil || string(data) != "null" {
+				t.Fatalf("MarshalJSON() = %s, %v; want null", data, err)
+			}
+
+			// Input in any other format is rejected, including the default one.
+			for _, input := range []string{`"2020-06-15T12:30:45Z"`, `"not-a-time"`, `123`, `""`} {
+				var v Time
+				if err := v.UnmarshalJSON([]byte(input)); err == nil {
+					t.Errorf("UnmarshalJSON(%s) expected error, got nil", input)
+				}
+				if v.Defined {
+					t.Errorf("UnmarshalJSON(%s) should leave Defined == false", input)
+				}
+			}
+		})
+	}
+}

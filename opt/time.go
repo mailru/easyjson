@@ -8,7 +8,15 @@ import (
 	"github.com/mailru/easyjson/jwriter"
 )
 
+// TimeFormat is the layout Time values are parsed and formatted with, as described
+// in the time package. The default matches the JSON encoding of time.Time.
+//
+// It applies to every Time in the program and isn't safe to change while values are
+// being marshaled or unmarshaled, so set it once during initialization.
+var TimeFormat = time.RFC3339Nano
+
 // Time is an optional time.Time type providing optional semantics without using pointers.
+// Its JSON representation is controlled by TimeFormat.
 type Time struct {
 	V       time.Time
 	Defined bool
@@ -29,10 +37,12 @@ func (v Time) Get(deflt time.Time) time.Time {
 
 // MarshalEasyJSON does JSON marshaling using easyjson interface.
 func (v Time) MarshalEasyJSON(w *jwriter.Writer) {
-	if v.Defined {
+	if !v.Defined {
+		w.RawString("null")
+	} else if TimeFormat == time.RFC3339Nano {
 		w.Raw(v.V.MarshalJSON())
 	} else {
-		w.RawString("null")
+		w.String(v.V.Format(TimeFormat))
 	}
 }
 
@@ -41,13 +51,23 @@ func (v *Time) UnmarshalEasyJSON(l *jlexer.Lexer) {
 	if l.IsNull() {
 		l.Skip()
 		*v = Time{}
-	} else {
+		return
+	}
+
+	if TimeFormat == time.RFC3339Nano {
 		data := l.Raw()
 		if l.Ok() {
 			l.AddError(v.V.UnmarshalJSON(data))
 		}
-		v.Defined = l.Ok()
+	} else {
+		s := l.String()
+		if l.Ok() {
+			var err error
+			v.V, err = time.Parse(TimeFormat, s)
+			l.AddError(err)
+		}
 	}
+	v.Defined = l.Ok()
 }
 
 // MarshalJSON implements a standard json marshaler interface.
