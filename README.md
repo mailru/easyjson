@@ -171,6 +171,10 @@ a missing value and/or when needing to specifying a default value. Type
 wrappers allow easyjson to avoid additional pointers and heap allocations and
 can significantly increase performance when used properly.
 
+`opt.Time` wraps `time.Time` and uses the same RFC 3339 format by default. To use
+another one, set `opt.TimeFormat` to a `time` package layout during initialization.
+It applies to every `opt.Time` in the program.
+
 ## Memory Pooling
 
 easyjson uses a buffer pool that allocates data in increasing chunks from 128

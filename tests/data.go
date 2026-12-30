@@ -441,6 +441,14 @@ type Opts struct {
 	IntNull opt.Int
 	IntZero opt.Int
 	Int     opt.Int
+
+	TimeNull            opt.Time
+	TimeZero            opt.Time
+	Time                opt.Time
+	TimeOmitempty       opt.Time `json:",omitempty"`
+	TimeOmitemptyZero   opt.Time `json:",omitempty"`
+	TimeOmitzero        opt.Time `json:",omitzero"`
+	TimeOmitzeroDefined opt.Time `json:",omitzero"`
 }
 
 var optsValue = Opts{
@@ -449,6 +457,11 @@ var optsValue = Opts{
 
 	IntZero: opt.OInt(0),
 	Int:     opt.OInt(5),
+
+	TimeZero:            opt.OTime(time.Time{}),
+	Time:                opt.OTime(time.Date(2016, 1, 2, 14, 15, 10, 0, time.UTC)),
+	TimeOmitemptyZero:   opt.OTime(time.Time{}),
+	TimeOmitzeroDefined: opt.OTime(time.Date(2016, 1, 2, 14, 15, 10, 0, time.UTC)),
 }
 
 var optsString = `{` +
@@ -457,7 +470,12 @@ var optsString = `{` +
 	`"Str":"test",` +
 	`"IntNull":null,` +
 	`"IntZero":0,` +
-	`"Int":5` +
+	`"Int":5,` +
+	`"TimeNull":null,` +
+	`"TimeZero":"0001-01-01T00:00:00Z",` +
+	`"Time":"2016-01-02T14:15:10Z",` +
+	`"TimeOmitemptyZero":"0001-01-01T00:00:00Z",` +
+	`"TimeOmitzeroDefined":"2016-01-02T14:15:10Z"` +
 	`}`
 
 type Raw struct {
